@@ -55,7 +55,7 @@ packages:
 
 esp32:
   variant: esp32s3
-  flash_size: 16MB # adjust according to your ESP32-S3 version
+  flash_size: 16MB
   cpu_frequency: 240MHz
   framework:
     type: esp-idf
@@ -97,6 +97,7 @@ light:
     data_rate: 1MHz
     internal: true
     default_transition_length: 0ms
+
 
   # Individual leds (Targeted if user wants a specific LED)
   # Target IDs: led_1, led_2, led_3, led_4

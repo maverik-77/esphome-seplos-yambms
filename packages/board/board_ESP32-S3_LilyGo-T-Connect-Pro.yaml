@@ -45,6 +45,7 @@ packages:
 
 esp32:
   variant: esp32s3
+  board: lilygo-t-connect-pro
   flash_size: 16MB # ajust according to your ESP32-S3 version
   cpu_frequency: 240MHz
   framework:

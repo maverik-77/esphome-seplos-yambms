@@ -1,0 +1,101 @@
+# ESPHome Firmware for LilyGo T-Connect → Fogstar ECO 16.1kWh Seplos BMS
+# Updated: 2026-11-12
+# Board: LilyGo T-Connect (ESP32-S3-R8, 16MB Flash, 8MB PSRAM)
+# BMS: Fogstar ECO 16.1kWh 51.2V 314Ah (Seplos V1/V2 RS485)
+#
+# RS485 Wiring to BMS:
+#   T-Connect RS485 Port1 (L=GPIO4, H=GPIO5) → BMS RS485
+#   T-Connect L (RS485 A/D+) → BMS RS485 A/D+
+#   T-Connect H (RS485 B/D-) → BMS RS485 B/D-
+#   T-Connect DG (GND) → BMS GND (recommended)
+#
+substitutions:
+  hostname: 'yambms-tconnect-bms1'
+  friendly_name: 'YamBMS BMS1'
+  yambms_id: '1'
+  yambms_name: 'YamBMS 1'
+  yambms_update_interval: '1s'
+  yambms_input_number_mode: 'slider'
+  yambms_battery_chemistry: '1'
+  yambms_cell_count: '16'
+  yambms_bulk_v: '55.2'
+  yambms_float_v: '53.6'
+  yambms_rebulk_v: '52.8'
+  yambms_eoc_timer: '30'
+  yambms_cutoff_timer: '180'
+  yambms_max_requested_charge_current: '200'
+  yambms_max_requested_discharge_current: '200'
+  yambms_charging_rate_table: "{{-0.1, 0.00}, {0.0, 0.05}, {5.0, 0.12}, {10.0, 0.30}, {20.0, 0.50}, {25.0, 0.50}, {45.0, 0.50}, {50.0, 0.50}, {55.0, 0.50}, {60.0, 0.00}}"
+  yambms_discharging_rate_table: "{{-30.0, 0.00}, {-20.0, 0.50}, {-10.0, 0.50}, {-5.0, 0.50}, {0.0, 0.50}, {5.0, 0.50}, {45.0, 0.50}, {50.0, 0.50}, {55.0, 0.50}, {60.0, 0.00}}"
+  yambms_update_service: 'true'
+  yambms_telemetry_service: 'true'
+  shunt_update_interval: '3s'
+  bms_update_interval: '3s'
+  enable_led_logging: 'false'
+  enable_health_logging: 'false'
+  loop_task_stack_size: "8192"
+  seplos_modbus_id: 'modbus_seplos_v2'
+  seplos_modbus_baud_rate: '9600'
+  seplos_modbus_rx_timeout: '0.15s'
+
+# Override min_version
+esphome:
+  min_version: '2025.2.0'
+
+logger:
+  level: INFO
+  baud_rate: 0
+  hardware_uart: USB_SERIAL_JTAG
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+api:
+  reboot_timeout: 0s
+
+# UART for Seplos BMS (T-Connect Port 1: TX=GPIO4, RX=GPIO5)
+uart:
+  - id: uart_esp_1
+    tx_pin: 4
+    rx_pin: 5
+    baud_rate: ${seplos_modbus_baud_rate}
+
+# Seplos external component
+external_components:
+  - source: github://syssi/esphome-seplos-bms@main
+    refresh: 0s
+
+# Seplos Modbus
+seplos_modbus:
+  id: ${seplos_modbus_id}
+  uart_id: uart_esp_1
+  rx_timeout: ${seplos_modbus_rx_timeout}
+
+packages:
+  # Board (LilyGo T-Connect)
+  board: !include packages/board/board_ESP32-S3_LilyGo-T-Connect.yaml
+
+  # PSRAM (octal 80MHz)
+  psram: !include packages/board/board_options_PSRAM_octal_80Mhz.yaml
+
+  # Web Server
+  web_server_cfg: !include packages/yambms/yambms_web_server.yaml
+
+  # BMS 1 - Fogstar ECO 16.1kWh
+  bms1: !include
+    file: packages/bms/bms_combine_SEPLOS_V1_V2_RS485_bms_full.yaml
+    vars:
+      bms_id: '1'
+      bms_name: 'Fogstar ECO 16.1kWh'
+      bms_address: '0x01'
+      bms_protocol_version: '0x20'
+      bms_max_charge_current: '200'
+      bms_max_discharge_current: '200'
+      bms_cell_ovp: '3.650'
+      bms_cell_uvp: '2.700'
+      bms_balance_trigger_voltage: '0.030'
+      bms_status_led_id: 'esp_light'
+
+  # YamBMS Core
+  yambms: !include packages/yambms/yambms.yaml
